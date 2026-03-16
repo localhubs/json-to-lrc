@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JSON to LRC Converter</title>
+  <style>
+    :root {
+      --bg-color: #f5f5f5;
+      --container-bg: white;
+      --text-color: #333;
+      --border-color: #ccc;
+      --border-dashed: #ccc;
+    }
+    body.dark {
+      --bg-color: #1a1a1a;
+      --container-bg: #2d2d2d;
+      --text-color: #e0e0e0;
+      --border-color: #555;
+      --border-dashed: #555;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 50px auto;
+      padding: 20px;
+      background: var(--bg-color);
+      color: var(--text-color);
+      transition: background 0.3s, color 0.3s;
+    }
+    .container {
+      background: var(--container-bg);
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+    h1 {
+      margin: 0;
+      color: var(--text-color);
+    }
+    .theme-toggle {
+      background: #666;
+      color: white;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .drop-zone {
+      border: 2px dashed var(--border-dashed);
+      border-radius: 8px;
+      padding: 30px;
+      text-align: center;
+      margin-bottom: 20px;
+      cursor: pointer;
+      transition: border-color 0.3s;
+    }
+    .drop-zone.dragover {
+      border-color: #4CAF50;
+      background: rgba(76, 175, 80, 0.1);
+    }
+    .drop-zone p {
+      margin: 0;
+      color: #888;
+    }
+    .file-input {
+      margin-bottom: 20px;
+    }
+    .file-input label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+    input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border: 2px dashed var(--border-dashed);
+      border-radius: 4px;
+      background: var(--container-bg);
+      color: var(--text-color);
+    }
+    .options {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .option-group {
+      flex: 1;
+      min-width: 150px;
+    }
+    .option-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .option-group input, .option-group select {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      background: var(--container-bg);
+      color: var(--text-color);
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover:not(:disabled) {
+      background: #45a049;
+    }
+    button:disabled {
+      background: #888;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: #FF9800;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #F57C00;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 2px solid #4CAF50;
+      color: #4CAF50;
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: #4CAF50;
+      color: white;
+    }
+    .output {
+      margin-top: 20px;
+    }
+    .output label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+    textarea {
+      width: 100%;
+      height: 250px;
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-family: monospace;
+      resize: vertical;
+      background: var(--container-bg);
+      color: var(--text-color);
+    }
+    .audio-section {
+      margin-top: 20px;
+      padding: 15px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+    }
+    .audio-section label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+    .audio-section input[type="file"] {
+      margin-bottom: 10px;
+    }
+    audio {
+      width: 100%;
+      margin-top: 10px;
+    }
+    .batch-list {
+      margin-top: 15px;
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 10px;
+    }
+    .batch-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 14px;
+    }
+    .batch-item:last-child {
+      border-bottom: none;
+    }
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-color);
+      color: #888;
+      font-size: 14px;
+    }
+    footer a {
+      color: #2196F3;
+      text-decoration: none;
+    }
+    footer a:hover {
+      text-decoration: underline;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #333;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+    .lyrics-display {
+      margin-top: 20px;
+      padding: 20px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--container-bg);
+      min-height: 150px;
+    }
+    .lyrics-display label {
+      display: block;
+      margin-bottom: 15px;
+      font-weight: bold;
+    }
+    .lyrics-container {
+      min-height: 100px;
+      text-align: center;
+      padding: 20px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .lyric-line {
+      padding: 10px 15px;
+      margin: 5px 0;
+      border-radius: 8px;
+      font-size: 20px;
+      transition: all 0.3s;
+      background: rgba(0,0,0,0.02);
+    }
+    .lyric-line.active {
+      background: rgba(76, 175, 80, 0.15);
+      transform: scale(1.02);
+    }
+    .lyric-line.past {
+      opacity: 0.5;
+    }
+    .lyric-word {
+      display: inline;
+      transition: color 0.1s, text-shadow 0.1s;
+      color: #888;
+    }
+    .lyric-word.sung {
+      color: #4CAF50;
+      font-weight: bold;
+      text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>JSON to LRC Converter</h1>
+      <button class="theme-toggle" id="themeToggle">Dark Mode</button>
+    </div>
+    
+    <div class="drop-zone" id="dropZone">
+      <p>Drag & drop JSON files here or click to browse</p>
+      <input type="file" id="jsonFile" accept=".json" multiple style="display: none;">
+    </div>
+    
+    <div class="options">
+      <div class="option-group">
+        <label for="timeOffset">Time Offset (seconds):</label>
+        <input type="number" id="timeOffset" value="0" step="0.01">
+      </div>
+      <div class="option-group">
+        <label for="filename">Output Filename:</label>
+        <input type="text" id="filename" value="output.lrc" placeholder="output.lrc">
+      </div>
+    </div>
+    
+    <div class="btn-group">
+      <button id="convertBtn" disabled>Convert</button>
+      <button id="copyBtn" class="btn-secondary" disabled>Copy to Clipboard</button>
+      <button id="downloadBtn" class="btn-outline" disabled>Download</button>
+    </div>
+    
+    <div class="output">
+      <label for="output">Output LRC:</label>
+      <textarea id="output" readonly placeholder="Output will appear here..."></textarea>
+    </div>
+    
+    <div class="audio-section">
+      <label>Audio Preview (optional):</label>
+      <input type="file" id="audioFile" accept="audio/*">
+      <audio id="audioPreview" controls></audio>
+    </div>
+    
+    <div class="lyrics-display" id="lyricsDisplay" style="display: none;">
+      <label>Running Lyrics (sync test):</label>
+      <div class="lyrics-container" id="lyricsContainer"></div>
+    </div>
+    
+    <div class="batch-section" id="batchSection" style="display: none;">
+      <label>Batch Files (<span id="batchCount">0</span>):</label>
+      <div class="batch-list" id="batchList"></div>
+      <button id="convertAllBtn" style="margin-top: 10px;">Convert All</button>
+    </div>
+  </div>
+
+  <footer>
+    Created by: Rodelio Millares<br>
+    Email: <a href="mailto:dheluxe24@gmail.com">dheluxe24@gmail.com</a><br>
+    GitHub: <a href="https://github.com/localhubs" target="_blank">github.com/localhubs</a>
+  </footer>
+
+  <div class="toast" id="toast">Copied to clipboard!</div>
+
+  <script>
+    const jsonFileInput = document.getElementById('jsonFile');
+    const audioFileInput = document.getElementById('audioFile');
+    const convertBtn = document.getElementById('convertBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const outputTextarea = document.getElementById('output');
+    const dropZone = document.getElementById('dropZone');
+    const themeToggle = document.getElementById('themeToggle');
+    const timeOffsetInput = document.getElementById('timeOffset');
+    const filenameInput = document.getElementById('filename');
+    const audioPreview = document.getElementById('audioPreview');
+    const toast = document.getElementById('toast');
+    const batchSection = document.getElementById('batchSection');
+    const batchList = document.getElementById('batchList');
+    const batchCount = document.getElementById('batchCount');
+    const convertAllBtn = document.getElementById('convertAllBtn');
+    const lyricsDisplay = document.getElementById('lyricsDisplay');
+    const lyricsContainer = document.getElementById('lyricsContainer');
+
+    let lrcContent = '';
+    let jsonFiles = [];
+    let convertedFiles = [];
+    let lyricLines = [];
+
+    function formatTimeBracket(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      const centis = Math.floor((seconds % 1) * 100);
+      return `[${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${centis.toString().padStart(2, '0')}]`;
+    }
+
+    function formatTimeAngle(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      const centis = Math.floor((seconds % 1) * 100);
+      return `<${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${centis.toString().padStart(2, '0')}>`;
+    }
+
+    function convertData(data, offset = 0) {
+      const lines = [];
+      let currentLine = [];
+
+      data.forEach(item => {
+        if (item.text === '<SOL>') {
+          currentLine = [];
+        } else if (item.text === '<EOL>') {
+          if (currentLine.length > 0) {
+            lines.push([...currentLine]);
+          }
+        } else {
+          currentLine.push({
+            time: item.start + offset,
+            text: item.text
+          });
+        }
+      });
+
+      let result = '';
+      lines.forEach((line) => {
+        const formattedLine = line.map((word, wordIndex) => {
+          const timeStr = wordIndex === 0 
+            ? formatTimeBracket(word.time) 
+            : formatTimeAngle(word.time);
+          return timeStr + word.text;
+        });
+        result += formattedLine.join(' ') + '\n';
+      });
+
+      return result;
+    }
+
+    function processFile(file, offset) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = JSON.parse(e.target.result);
+            const result = convertData(data, offset);
+            resolve({ name: file.name.replace('.json', '.lrc'), content: result });
+          } catch (err) {
+            reject(err);
+          }
+        };
+        reader.onerror = reject;
+        reader.readAsText(file);
+      });
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function parseLRC(lrc) {
+      const lines = [];
+      const regex = /\[(\d{2}):(\d{2})\.(\d{2})\]([^<\[]+)|<(\d{2}):(\d{2})\.(\d{2})\>([^<]+)/g;
+      let match;
+      
+      while ((match = regex.exec(lrc)) !== null) {
+        if (match[1]) {
+          const mins = parseInt(match[1]);
+          const secs = parseInt(match[2]);
+          const centis = parseInt(match[3]);
+          const time = mins * 60 + secs + centis / 100;
+          const text = match[4].trim();
+          if (text) {
+            lines.push({ time, text });
+          }
+        } else if (match[5]) {
+          const mins = parseInt(match[5]);
+          const secs = parseInt(match[6]);
+          const centis = parseInt(match[7]);
+          const time = mins * 60 + secs + centis / 100;
+          const text = match[8].trim();
+          if (text) {
+            lines.push({ time, text });
+          }
+        }
+      }
+      
+      lines.sort((a, b) => a.time - b.time);
+      return lines;
+    }
+
+    function renderLyrics() {
+      lyricLines = parseLRC(lrcContent);
+      
+      if (lyricLines.length === 0) {
+        lyricsDisplay.style.display = 'none';
+        return;
+      }
+
+      lyricsDisplay.style.display = 'block';
+      lyricsContainer.innerHTML = lyricLines.map((line, i) => 
+        `<div class="lyric-line" data-index="${i}" data-time="${line.time}">${line.text}</div>`
+      ).join('');
+    }
+
+    let currentLyricIndex = -1;
+    let currentWordIndex = -1;
+
+    function parseLRCWithWords(lrc) {
+      const lines = [];
+      const regex = /\[(\d{2}):(\d{2})\.(\d{2})\]([^\[]+)/g;
+      let match;
+      
+      while ((match = regex.exec(lrc)) !== null) {
+        const mins = parseInt(match[1]);
+        const secs = parseInt(match[2]);
+        const centis = parseInt(match[3]);
+        const lineTime = mins * 60 + secs + centis / 100;
+        const lineText = match[4];
+        
+        const words = [];
+        
+        const wordRegex = /<(\d{2}):(\d{2})\.(\d{2})>([^<]+)/g;
+        let wordMatch;
+        let lastEnd = 0;
+        
+        while ((wordMatch = wordRegex.exec(lineText)) !== null) {
+          if (wordMatch.index > lastEnd) {
+            const prefixText = lineText.substring(lastEnd, wordMatch.index).trim();
+            if (prefixText) {
+              const wMins = parseInt(match[1]);
+              const wSecs = parseInt(match[2]);
+              const wCentis = parseInt(match[3]);
+              const wTime = wMins * 60 + wSecs + wCentis / 100;
+              words.push({ time: wTime, text: prefixText });
+            }
+          }
+          
+          const wMins = parseInt(wordMatch[1]);
+          const wSecs = parseInt(wordMatch[2]);
+          const wCentis = parseInt(wordMatch[3]);
+          const wTime = wMins * 60 + wSecs + wCentis / 100;
+          words.push({ time: wTime, text: wordMatch[4].trim() });
+          lastEnd = wordMatch.index + wordMatch[0].length;
+        }
+        
+        if (lineText.length > lastEnd) {
+          const suffixText = lineText.substring(lastEnd).trim();
+          if (suffixText) {
+            const lastWord = words[words.length - 1];
+            const wTime = lastWord ? lastWord.time + 0.1 : lineTime;
+            words.push({ time: wTime, text: suffixText });
+          }
+        }
+        
+        if (words.length === 0 && lineText.trim()) {
+          words.push({ time: lineTime, text: lineText.trim() });
+        }
+        
+        if (words.length > 0) {
+          lines.push({ time: lineTime, words });
+        }
+      }
+      
+      return lines;
+    }
+
+    function renderLyrics() {
+      lyricLines = parseLRCWithWords(lrcContent);
+      
+      if (lyricLines.length === 0) {
+        lyricsDisplay.style.display = 'none';
+        return;
+      }
+
+      lyricsDisplay.style.display = 'block';
+      lyricsContainer.innerHTML = lyricLines.map((line, i) => 
+        `<div class="lyric-line" data-index="${i}">` +
+        line.words.map((w, wi) => `<span class="lyric-word" data-line="${i}" data-word="${wi}">${w.text}</span>`).join(' ') +
+        `</div>`
+      ).join('');
+      currentLyricIndex = -1;
+      currentWordIndex = -1;
+    }
+
+    audioPreview.addEventListener('timeupdate', () => {
+      const currentTime = audioPreview.currentTime;
+      
+      for (let i = 0; i < lyricLines.length; i++) {
+        const line = lyricLines[i];
+        const nextLine = lyricLines[i + 1];
+        const nextLineTime = nextLine ? nextLine.time : Infinity;
+        
+        if (currentTime >= line.time && currentTime < nextLineTime) {
+          if (currentLyricIndex !== i) {
+            currentLyricIndex = i;
+            currentWordIndex = -1;
+            
+            document.querySelectorAll('.lyric-line').forEach((el, idx) => {
+              el.classList.toggle('active', idx === i);
+              el.classList.toggle('past', idx < i);
+            });
+            
+            const activeEl = document.querySelector('.lyric-line.active');
+            if (activeEl) {
+              activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }
+          
+          for (let wi = 0; wi < line.words.length; wi++) {
+            const word = line.words[wi];
+            const wordEl = document.querySelector(`.lyric-word[data-line="${i}"][data-word="${wi}"]`);
+            if (wordEl) {
+              const isActive = currentTime >= word.time;
+              wordEl.classList.toggle('sung', isActive);
+            }
+          }
+          break;
+        }
+      }
+    });
+
+    dropZone.addEventListener('click', () => jsonFileInput.click());
+    
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+    
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      jsonFileInput.files = e.dataTransfer.files;
+      handleFilesSelect();
+    });
+
+    jsonFileInput.addEventListener('change', handleFilesSelect);
+
+    function handleFilesSelect() {
+      jsonFiles = Array.from(jsonFileInput.files);
+      convertBtn.disabled = jsonFiles.length === 0;
+      
+      if (jsonFiles.length > 0) {
+        const baseName = jsonFiles[0].name.replace(/\.json$/i, '');
+        filenameInput.value = baseName + '.lrc';
+      }
+      
+      if (jsonFiles.length > 1) {
+        batchSection.style.display = 'block';
+        batchCount.textContent = jsonFiles.length;
+        batchList.innerHTML = jsonFiles.map(f => 
+          `<div class="batch-item"><span>${f.name}</span><span>${(f.size / 1024).toFixed(1)} KB</span></div>`
+        ).join('');
+      } else {
+        batchSection.style.display = 'none';
+      }
+    }
+
+    convertBtn.addEventListener('click', async () => {
+      if (jsonFiles.length === 0) return;
+
+      const offset = parseFloat(timeOffsetInput.value) || 0;
+
+      try {
+        const result = await processFile(jsonFiles[0], offset);
+        lrcContent = result.content;
+        outputTextarea.value = result.content;
+        downloadBtn.disabled = false;
+        copyBtn.disabled = false;
+        renderLyrics();
+      } catch (err) {
+        alert('Error processing file: ' + err.message);
+      }
+    });
+
+    convertAllBtn.addEventListener('click', async () => {
+      if (jsonFiles.length === 0) return;
+
+      const offset = parseFloat(timeOffsetInput.value) || 0;
+      const btn = convertAllBtn;
+      btn.disabled = true;
+      btn.textContent = 'Converting...';
+
+      convertedFiles = [];
+      batchList.innerHTML = '';
+
+      for (const file of jsonFiles) {
+        try {
+          const result = await processFile(file, offset);
+          convertedFiles.push(result);
+          batchList.innerHTML += `<div class="batch-item"><span>${result.name}</span><span style="color:green">Done</span></div>`;
+        } catch (err) {
+          batchList.innerHTML += `<div class="batch-item"><span>${file.name}</span><span style="color:red">Error</span></div>`;
+        }
+      }
+
+      if (convertedFiles.length > 0) {
+        lrcContent = convertedFiles.map(f => f.content).join('\n');
+        outputTextarea.value = lrcContent;
+        downloadBtn.disabled = false;
+        copyBtn.disabled = false;
+        renderLyrics();
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Convert All';
+    });
+
+    copyBtn.addEventListener('click', () => {
+      if (!lrcContent) return;
+      navigator.clipboard.writeText(lrcContent).then(() => {
+        showToast('Copied to clipboard!');
+      });
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      if (!lrcContent) return;
+
+      let filename = filenameInput.value.trim() || 'output.lrc';
+      if (!filename.endsWith('.lrc')) filename += '.lrc';
+
+      if (convertedFiles.length > 1) {
+        const zip = new Blob([lrcContent], { type: 'text/plain' });
+        const url = URL.createObjectURL(zip);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'batch_output.lrc';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } else {
+        const blob = new Blob([lrcContent], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    });
+
+    audioFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const url = URL.createObjectURL(file);
+        audioPreview.src = url;
+      }
+    });
+
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      themeToggle.textContent = document.body.classList.contains('dark') ? 'Light Mode' : 'Dark Mode';
+    });
+  </script>
+</body>
+</html>

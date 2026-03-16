@@ -1,0 +1,9 @@
+node_modules/
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.m4a
+output.lrc
+test.lrc
+.DS_Store
