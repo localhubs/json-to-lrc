@@ -1,6 +1,6 @@
-# JSON to LRC Converter
+# JSON to LRC Converter - Moises
 
-Convert lyrics JSON files to LRC format with word-level timestamps.
+Convert lyrics JSON from moises app files to LRC format with word-level timestamps.
 
 ## Features
 
